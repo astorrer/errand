@@ -1,0 +1,24 @@
+# Errand relay. Started by install.sh, which adds compose.rakazo.yml when
+# Rakazo runs on this machine, and compose.speech.yml when it sets up voice.
+name: errand
+services:
+  relay:
+    build: ..
+    image: errand-relay:local
+    restart: unless-stopped
+    env_file: /etc/errand-relay.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8790"
+      DATA_DIR: /data
+    # Only this machine can reach it; `tailscale serve` puts it on your tailnet.
+    ports: ["127.0.0.1:${ERRAND_PORT:-8790}:8790"]
+    volumes: [data:/data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+volumes:
+  data:

@@ -1,0 +1,24 @@
+{
+  "package_id": "io.github.astorrer.errand",
+  "edition": "202601",
+  "name": "Errand",
+  "version": "0.1.0",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Talks to your Rakazo bots through your own relay on your Tailscale network.",
+      "whitelist": [
+        "https://*.ts.net"
+      ]
+    },
+    {
+      "name": "g2-microphone",
+      "desc": "Hears what you say to a bot, only while you're talking to it. The audio goes to your own relay to be turned into text."
+    }
+  ],
+  "supported_languages": [
+    "en"
+  ]
+}

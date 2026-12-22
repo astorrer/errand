@@ -1,0 +1,21 @@
+{
+  "name": "errand-relay",
+  "version": "0.1.0",
+  "description": "Tailnet relay between the Errand glasses app and a Rakazo server",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "mock": "MOCK=1 node src/server.ts",
+    "test": "node --test 'test/**/*.test.ts'",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

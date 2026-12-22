@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: relay/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Installer parses under dash and passes shellcheck
+        run: |
+          sudo apt-get install -y dash shellcheck >/dev/null
+          dash -n deploy/install.sh
+          shellcheck -s sh deploy/install.sh
+      - name: Image builds and answers
+        run: |
+          docker build -q -t errand-relay:ci .
+          docker run -d --name relay -e MOCK=1 -e RELAY_TOKEN=ci -p 127.0.0.1:8790:8790 errand-relay:ci
+          for i in $(seq 1 20); do curl -fsS 127.0.0.1:8790/health && break; sleep 1; done
+          curl -fsS -H 'Authorization: Bearer ci' 127.0.0.1:8790/v1/status
+
+  plugin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: plugin/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Bundle only calls whitelisted URLs
+        run: npm run check-urls

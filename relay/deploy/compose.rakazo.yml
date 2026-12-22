@@ -1,0 +1,10 @@
+# Joins Rakazo's own Docker network, so the relay reaches Rakazo's API at
+# http://api:3100 (and a speech server there, if any) without leaving Docker.
+services:
+  relay:
+    networks: [default, rakazo]
+
+networks:
+  rakazo:
+    external: true
+    name: ${RAKAZO_NETWORK:-rakazo_app}

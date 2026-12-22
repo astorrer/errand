@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+    <title>Errand</title>
+    <style>
+      :root {
+        --bg: #1c1c1c;
+        --card: #262626;
+        --line: #343434;
+        --text: #e8e8e8;
+        --muted: #9a9a9a;
+        --faint: #6f6f6f;
+        --green: #4ade80;
+        --amber: #fbbf24;
+        --red: #f87171;
+      }
+      html, body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        touch-action: manipulation;
+        -webkit-text-size-adjust: 100%;
+        overscroll-behavior: none;
+      }
+      main { padding: 20px 16px 32px; max-width: 640px; margin: 0 auto; }
+      [hidden] { display: none !important; }
+
+      .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+      h1 { font-size: 20px; margin: 0; white-space: nowrap; }
+      .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); min-width: 0; }
+      .status span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+      .status.ok .dot { background: var(--green); }
+      .status.warn .dot { background: var(--amber); }
+      .status.error .dot { background: var(--red); }
+      .status.error { color: var(--red); }
+
+      .setup-only { display: none; }
+      .setup .setup-only { display: block; }
+      .setup details { margin-bottom: 20px; }
+      #steps { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; color: var(--text); }
+      #steps h2 { font-size: 16px; margin: 0 0 8px; }
+      #steps p { margin: 0 0 10px; color: var(--muted); }
+      #steps ol { margin: 0; padding-left: 20px; }
+      #steps li { margin-bottom: 12px; }
+      #steps li p { margin: 2px 0 0; }
+      .command { margin: 8px 0; padding: 10px; border-radius: 8px; background: #181818; border: 1px solid var(--line); }
+      .command code { user-select: all; -webkit-user-select: all; }
+      .second {
+        padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+        background: none; color: var(--text); font: inherit; font-size: 14px; cursor: pointer;
+      }
+      #demo-bar { display: none; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 14px; color: var(--amber); }
+      .demo #demo-bar { display: flex; }
+      .demo .not-demo { display: none; }
+      .setup-only { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+      code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); word-break: break-all; }
+      .bar { display: flex; align-items: center; min-height: 32px; gap: 8px; font-size: 14px; }
+      .bar .title { color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .link {
+        background: none; border: 0; padding: 6px 4px; margin: 0; color: var(--green);
+        font: inherit; font-size: 14px; cursor: pointer;
+      }
+      .link:disabled { color: var(--faint); }
+      .paging { display: flex; align-items: center; gap: 2px; color: var(--muted); }
+      #mirror canvas { display: block; width: 100%; border-radius: 12px; }
+      #mirror.tappable canvas { cursor: pointer; }
+      .hint { font-size: 13px; color: var(--faint); margin: 10px 0 20px; }
+
+      details { background: var(--card); border-radius: 12px; }
+      summary {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 12px 14px; cursor: pointer; list-style: none;
+      }
+      summary::-webkit-details-marker { display: none; }
+      summary::after { content: "Edit"; color: var(--green); font-size: 14px; }
+      details[open] summary::after { content: "Close"; }
+      .host { color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: right; }
+      form { padding: 0 14px 14px; }
+      label { display: block; font-size: 13px; color: var(--muted); margin: 4px 0 4px; }
+      label + input { margin-bottom: 10px; }
+      input {
+        width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px;
+        border: 1px solid var(--line); background: #181818; color: inherit; font: inherit;
+      }
+      .save {
+        margin-top: 4px; padding: 10px 16px; border-radius: 8px; border: 0;
+        background: var(--text); color: #181818; font: inherit; font-weight: 600;
+      }
+      #compose { background: var(--card); border-radius: 12px; padding: 14px; margin: 0 0 20px; }
+      #compose h2 { font-size: 16px; margin: 0 0 10px; }
+      select, textarea {
+        width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px;
+        border: 1px solid var(--line); background: #181818; color: inherit; font: inherit; margin-bottom: 10px;
+      }
+      textarea { min-height: 72px; resize: vertical; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .check { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); margin: 0 14px 14px; }
+      .check input { width: auto; margin: 0; }
+      .version { font-size: 12px; color: var(--faint); margin: 16px 0 0; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <h1>Errand</h1>
+        <div id="status" class="status" role="status"><span class="dot"></span><span id="status-text">Starting...</span></div>
+      </header>
+
+      <section id="steps" class="setup-only">
+        <h2>Set up</h2>
+        <ol>
+          <li>Have these ready
+            <p>A Rakazo server you run yourself in Docker, and Tailscale on both that machine and this phone.</p>
+          </li>
+          <li>Make a Rakazo API key
+            <p>In Rakazo, open Settings, then API keys, and create a key called Errand. The installer asks for it.</p>
+          </li>
+          <li>Install the relay
+            <p>On the machine running Rakazo, run this. It starts a small relay next to Rakazo, then prints a URL and a token. Add <code>--with-speech</code> at the end to set up voice too.</p>
+            <div class="command"><code id="command"></code></div>
+            <button id="copy" class="second" type="button">Copy command</button>
+            <p>It's also at github.com/astorrer/errand, if that's easier to open on your computer.</p>
+          </li>
+          <li>Enter the URL and token below</li>
+        </ol>
+        <div class="not-demo">
+          <p>No Rakazo at hand? See what the app does first.</p>
+          <button id="demo-start" class="second" type="button">Try a demo with sample bots</button>
+        </div>
+      </section>
+
+      <div id="demo-bar"><span>These are sample bots, not yours.</span><button id="demo-exit" class="second" type="button">Exit demo</button></div>
+
+      <div id="bar" class="bar">
+        <button id="back" class="link" type="button" hidden>&lsaquo; Back</button>
+        <span id="title" class="title">On your glasses</span>
+        <span id="paging" class="paging" hidden>
+          <button id="prev" class="link" type="button" aria-label="Previous page">&lsaquo;</button>
+          <span id="page-of"></span>
+          <button id="next" class="link" type="button" aria-label="Next page">&rsaquo;</button>
+        </span>
+      </div>
+      <div id="mirror" aria-label="What your glasses show. Tap a row to open it."></div>
+      <p class="hint">Tap a row here or on the glasses to open it. With a bot open, tap the glasses and talk, or hold while you talk. Swipe to page, double-tap to go back, and use the system menu for Home, Tasks and Refresh.</p>
+
+      <form id="compose" autocomplete="off" hidden>
+        <h2>Type instead</h2>
+        <select id="bot" aria-label="Bot"></select>
+        <textarea id="input" placeholder="What should it do?" aria-label="Message"></textarea>
+        <div class="row"><button id="send" class="save" type="submit">Send</button></div>
+      </form>
+
+      <details id="relay">
+        <summary><span>Relay</span><span id="relay-host" class="host"></span></summary>
+        <form id="settings" autocomplete="off">
+          <p class="setup-only">To see the URL and token again, run <code>sudo sh /opt/errand/relay/deploy/install.sh --show</code> on the machine running Rakazo.</p>
+          <label for="url">Relay URL</label>
+          <input id="url" name="url" type="text" autocapitalize="none" spellcheck="false" placeholder="https://rakazo.tail1234.ts.net/errand" inputmode="url" />
+          <label for="token">Relay token</label>
+          <input id="token" name="token" type="password" placeholder="Printed by the relay installer" />
+          <button class="save" type="submit">Save</button>
+        </form>
+        <label class="check"><input id="confirm" type="checkbox" checked /> Show what I said before sending it</label>
+      </details>
+
+      <p id="version" class="version"></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

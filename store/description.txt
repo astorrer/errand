@@ -1,0 +1,24 @@
+Send your Rakazo bots off to do things without taking out your phone, and hear back on your glasses.
+
+Errand puts the bots on your own Rakazo server on your G2. Pick a bot, tap, and say what you need. The bot gets it as a task, and its reply streams onto your glasses as it's written.
+
+- Talk to any bot: tap and speak, then tap again or just stop talking. You see what it heard before it's sent
+- Replies stream in live. Long ones page: swipe to read on
+- Approvals: when a bot asks before acting, the question shows up on your glasses. Tap and answer
+- Home shows each bot and what it's doing: working, done, or waiting on you
+- Tasks lists everything you've sent, newest first
+- No voice? Type on the phone instead
+
+Swipe to move, tap to open, double-tap to go back. Hold to talk works too.
+
+No Rakazo at hand? Tap on the first screen to try a demo with sample bots.
+
+WHAT YOU NEED
+A Rakazo server you run yourself in Docker, Tailscale on that machine and on your phone, and a small relay you install next to Rakazo with one command. The app shows the steps when you first open it.
+
+PRIVATE
+The app talks only to your own relay, over your Tailscale network. Your Rakazo API key stays on your server. Voice can be turned into text on your own machine. There are no accounts, analytics or developer servers.
+
+Free and open source: github.com/astorrer/errand
+
+Errand is an independent project. It isn't affiliated with or endorsed by Rakazo, Tailscale or Even Realities.
