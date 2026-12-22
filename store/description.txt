@@ -1,10 +1,11 @@
-Send your Rakazo bots off to do things without taking out your phone, and hear back on your glasses.
+Talk to your Rakazo bots and read their replies without taking out your phone.
 
 Errand puts the bots on your own Rakazo server on your G2. Pick a bot, tap, and say what you need. The bot gets it as a task, and its reply streams onto your glasses as it's written.
 
-- Talk to any bot: tap and speak, then tap again or just stop talking. You see what it heard before it's sent
+- Talk to any bot: tap and speak, then tap again or just stop talking. Messages send automatically unless you turn on voice review
 - Replies stream in live. Long ones page: swipe to read on
 - Approvals: when a bot asks before acting, the question shows up on your glasses. Tap and answer
+- Pin your favorite bots to the top of Home from the glasses or phone
 - Home shows each bot and what it's doing: working, done, or waiting on you
 - Tasks lists everything you've sent, newest first
 - No voice? Type on the phone instead

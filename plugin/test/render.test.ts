@@ -98,7 +98,11 @@ test('a bot with no tasks shows its Space, and its chat says how to start', () =
   assert.deepEqual(home.list!.rows[0].cell, { text: 'Personal', tone: 'dim' })
   const chat = screen({ kind: 'chat', botId: 'bot_glasses', page: 0 }, { tasks: [] })
   assert.equal(chat.headerLeft, 'Glasses')
-  assert.deepEqual(chat.lines, ['Tap, say what you need, and tap again.', 'Glasses gets it as a new task.', '', 'Double-tap to go back.'])
+  assert.match(chat.lines!.join(' '), /sends automatically/)
+  assertFits(chat)
+  const review = screen({ kind: 'chat', botId: 'bot_glasses', page: 0 }, { tasks: [], confirmVoice: true })
+  assert.match(review.lines!.join(' '), /Review your words/)
+  assertFits(review)
   const noVoice = screen({ kind: 'chat', botId: 'bot_glasses', page: 0 }, { tasks: [], speech: false })
   assert.match(noVoice.lines!.join(' '), /Voice is off on your relay/)
 })
@@ -186,4 +190,13 @@ test('helpers: ascii, wrap, listPages, pageLines', () => {
   assert.deepEqual(wrap('one\n\ntwo'), ['one', '', 'two'])
   assert.deepEqual(listPages([1, 2, 3, 4, 5, 6]).map(p => p.length), [6])
   assert.deepEqual(listPages([1, 2, 3, 4, 5, 6, 7]).map(p => p.length), [5, 2])
+})
+
+test('favorites stay above Tasks in pin order, ignoring missing and duplicate IDs', () => {
+  const home = screen(HOME, { favorites: ['bot_writer', 'missing', 'bot_glasses', 'bot_writer'] })
+  assertFits(home)
+  const rows = home.list!.rows
+  assert.deepEqual(rows.map(r => r.label), ['* Writer', '* Glasses', 'Tasks', 'Homelab Ops', 'Researcher'])
+  assert.deepEqual(rows[0].go, { kind: 'chat', botId: 'bot_writer', taskId: TASKS[3].id, page: 0 })
+  assert.equal(screen(HOME, { favorites: ['bot_ops'], tasks: [] }).list!.rows[0].label, '* Homelab Ops')
 })

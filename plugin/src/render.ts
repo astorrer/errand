@@ -78,6 +78,8 @@ export interface ScreenState {
   demo?: boolean
   error?: string // the relay can't be reached
   loaded: boolean // bots have been fetched at least once
+  favorites?: string[]
+  confirmVoice?: boolean
   bots: Bot[]
   tasks: TaskView[] // newest first
   voice: Voice
@@ -300,7 +302,7 @@ export function renderScreen(st: ScreenState): Screen {
   if (st.setup) {
     return textScreen({ ...st, route: HOME }, undefined, 'Errand', '', [
       'Welcome to Errand.', '',
-      ...full('Send your Rakazo bots off to do things, and hear back here. To set it up, open Errand on your phone.'),
+      ...full('Open Errand in the Even app on your phone to connect your Rakazo bots.'),
       '', 'Tap to try a demo with sample bots.', 'Double-tap to exit.',
     ])
   }
@@ -331,7 +333,17 @@ export function botsByUse(st: ScreenState): Bot[] {
 
 function home(st: ScreenState, page: number): Screen {
   type Item = { kind: 'tasks' } | { kind: 'bot'; bot: Bot }
-  const items: Item[] = [...(st.tasks.length ? [{ kind: 'tasks' } as const] : []), ...botsByUse(st).map(bot => ({ kind: 'bot', bot }) as const)]
+  const favorites = new Set(st.favorites)
+  const ordered = botsByUse(st)
+  const items: Item[] = []
+  for (const id of favorites) {
+    const bot = ordered.find(b => b.id === id)
+    if (bot) items.push({ kind: 'bot', bot })
+  }
+  if (st.tasks.length) items.push({ kind: 'tasks' })
+  for (const bot of ordered) {
+    if (!favorites.has(bot.id)) items.push({ kind: 'bot', bot })
+  }
   if (!items.length) {
     return textScreen(st, undefined, 'Errand', '', ['No bots yet.', '', ...full('Make a bot in Rakazo, and it shows up here. Your Rakazo API key only sees the bots you can use.')], 'dim')
   }
@@ -348,7 +360,7 @@ function home(st: ScreenState, page: number): Screen {
     }
     const t = latestFor(st, item.bot.id)
     const cell: Cell = t ? taskCell(st, t) : { text: item.bot.space ?? '', tone: 'dim' }
-    return { label: item.bot.name, cell, go: { kind: 'chat', botId: item.bot.id, taskId: t?.id, page: 0 } }
+    return { label: (favorites.has(item.bot.id) ? '* ' : '') + item.bot.name, cell, go: { kind: 'chat', botId: item.bot.id, taskId: t?.id, page: 0 } }
   })
   const n = needsYou(st)
   const right = [n ? `${n} need${n === 1 ? 's' : ''} you` : '', clock(st.now)].filter(Boolean).join('  ')
@@ -371,7 +383,7 @@ export function conversationLines(st: ScreenState, t: TaskView | undefined, botN
       ? ['Voice is off on your relay, so type it on your phone instead.']
       : !st.glasses
         ? ['Type it on your phone. (Voice needs the glasses.)']
-        : ['Tap, say what you need, and tap again.', `${botName} gets it as a new task.`]
+        : ['Tap to talk. Pause or tap to finish.', st.confirmVoice ? 'Review your words before sending.' : 'Your message sends automatically.', '', st.route.kind === 'chat' && st.favorites?.includes(st.route.botId) ? 'Pinned to Home. Menu > Unpin.' : 'Menu > Pin to keep this bot on Home.']
     return [...how.flatMap(full), '', 'Double-tap to go back.']
   }
   const lines: string[] = []
@@ -397,7 +409,7 @@ function voiceLines(st: ScreenState, v: Voice, botName: string, answering: boole
       return {
         right: `listening ${elapsed(v.ms)}`,
         tone: 'bright',
-        lines: ['Listening...', '', meter(v.level), '', 'Tap when you\'re done, or just stop talking.', 'Double-tap to cancel.'],
+        lines: ['Listening...', '', meter(v.level), '', st.confirmVoice ? 'Pause or tap to review.' : 'Pause or tap to send.', 'Double-tap to cancel.'],
       }
     case 'transcribing': return { right: '', lines: ['Got it. Turning it into text...'] }
     case 'confirm': {

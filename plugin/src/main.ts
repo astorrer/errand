@@ -35,7 +35,7 @@ const BOTS_MS = 5 * 60_000
 const TICK_MS = 5000 // keeps "working 1:23" counting
 const LISTEN_PAINT_MS = 500
 const FOLLOW_WAIT_SEC = 20
-const MENU = { home: 1, tasks: 2, refresh: 3 }
+const MENU = { home: 1, tasks: 2, refresh: 3, pin: 4 }
 
 const state = {
   route: HOME as Route,
@@ -45,7 +45,9 @@ const state = {
   error: undefined as string | undefined,
   speech: false,
   voice: IDLE as Voice,
-  confirmVoice: true,
+  confirmVoice: false,
+  favorites: [] as string[],
+  demoFavorites: [] as string[],
   // VITE_RELAY_URL and VITE_RELAY_TOKEN (plugin/.env.local) prefill the
   // settings in dev only. Packed builds contain neither.
   settings: {
@@ -83,6 +85,8 @@ function screenState(): ScreenState {
     error: state.error,
     loaded: state.loaded,
     bots: state.bots,
+    favorites: pins(),
+    confirmVoice: state.confirmVoice,
     tasks: state.tasks,
     voice: state.voice,
     speech: state.speech,
@@ -92,11 +96,26 @@ function screenState(): ScreenState {
 
 const currentScreen = () => renderScreen(screenState())
 
+const pins = () => state.demo ? state.demoFavorites : state.favorites
+
+async function togglePin(id: string) {
+  const ids = pins()
+  const index = ids.indexOf(id)
+  if (index < 0) ids.push(id)
+  else ids.splice(index, 1)
+  if (state.route.kind === 'home') state.route = HOME
+  fillBotPicker()
+  void paint()
+  if (!state.demo) await save('favorites', JSON.stringify(ids))
+}
+
 const menu = () => new MenuContainerProperty({
   menuItems: [
     new MenuItemProperty({ itemID: MENU.home, itemName: 'Home' }),
     new MenuItemProperty({ itemID: MENU.tasks, itemName: 'Tasks' }),
-    new MenuItemProperty({ itemID: MENU.refresh, itemName: 'Refresh' }),
+    state.route.kind === 'chat'
+      ? new MenuItemProperty({ itemID: MENU.pin, itemName: pins().includes(state.route.botId) ? 'Unpin' : 'Pin' })
+      : new MenuItemProperty({ itemID: MENU.refresh, itemName: 'Refresh' }),
   ],
 })
 
@@ -176,7 +195,8 @@ async function paintNow() {
   if (!bridge) return
   const boxes = textBoxes(sc)
   const textKey = (b: TextBox) => `${b.tone ?? ''}|${b.text}`
-  if (!shown || shown.structure !== sc.structure) {
+  const structure = sc.structure + (state.route.kind === 'chat' && pins().includes(state.route.botId) ? ':pinned' : '')
+  if (!shown || shown.structure !== structure) {
     const page = pageFor(sc)
     let ok = shown
       ? await bridge.rebuildPageContainer(new RebuildPageContainer(page))
@@ -199,7 +219,7 @@ async function paintNow() {
       }))
     }
   }
-  shown = { structure: sc.structure, texts: new Map(boxes.map(b => [b.id, textKey(b)])) }
+  shown = { structure, texts: new Map(boxes.map(b => [b.id, textKey(b)])) }
 }
 
 // ---------- data ----------
@@ -357,6 +377,7 @@ async function finishListening() {
   recorder = undefined
   const gen = ++voiceGen
   await micOff()
+  if (gen !== voiceGen) return
   if (!state.demo && rec.ms < 400) return notice('That was too short. Tap, talk, then tap again.')
   setVoice({ kind: 'transcribing' })
   const t = chatTask(screenState(), state.route as Extract<Route, { kind: 'chat' }>)
@@ -385,11 +406,13 @@ async function cancelListening(why?: string) {
 // follow-up if its last task ended, or a new task.
 async function send(text: string, to: Target): Promise<boolean> {
   const gen = ++voiceGen
+  const backendGeneration = generation
   const onChat = () => state.route.kind === 'chat' && state.route.botId === to.botId
   if (onChat()) setVoice({ kind: 'sending', text })
   try {
     const last = latestFor(screenState(), to.botId)
     const task = last ? await backend.reply(last.id, text) : await backend.create(to.botId, text)
+    if (generation !== backendGeneration) return false
     upsert(task)
     if (onChat()) {
       state.route = { kind: 'chat', botId: to.botId, taskId: task.id, page: 0 }
@@ -399,6 +422,7 @@ async function send(text: string, to: Target): Promise<boolean> {
     }
     return true
   } catch (e) {
+    if (generation !== backendGeneration) return false
     if (onChat() && gen === voiceGen) notice(message(e))
     setStatus(message(e), 'error')
     return false
@@ -475,6 +499,7 @@ function listen(b: EvenAppBridge) {
       const id = event.menuItemClickEvent.itemID
       if (id === MENU.home) go(HOME)
       else if (id === MENU.tasks) go({ kind: 'tasks', page: 0 })
+      else if (id === MENU.pin && state.route.kind === 'chat') void togglePin(state.route.botId)
       else if (id === MENU.refresh) void refresh(true)
       return
     }
@@ -516,12 +541,15 @@ function useBackend(b: Backend) {
   generation++
   followGen++
   followingId = undefined
+  if (recorder) void cancelListening()
+  voiceGen++
   backend = b
   Object.assign(state, { route: HOME, bots: [], tasks: [], loaded: false, error: undefined, voice: IDLE })
 }
 
 function startDemo() {
   state.demo?.close()
+  state.demoFavorites = []
   state.demo = new DemoBackend()
   useBackend(state.demo)
   placeSetup()
@@ -567,6 +595,7 @@ function placeSetup() {
   const demo = !!state.demo
   document.body.classList.toggle('setup', setup)
   document.body.classList.toggle('demo', demo)
+  fillBotPicker()
   const relay = $('relay') as HTMLDetailsElement
   const before = setup && !demo ? $('demo-bar')! : $('version')!
   before.before($('steps')!, relay)
@@ -576,7 +605,25 @@ function placeSetup() {
 function fillBotPicker() {
   const select = $('bot') as HTMLSelectElement | null
   if (!select) return
-  const ids = state.bots.map(b => b.id).join('|')
+  const ids = JSON.stringify(state.bots)
+  const list = $('favorites')!
+  $('pins')!.hidden = !state.loaded || !state.bots.length
+  if (list.dataset.ids !== ids) {
+    list.replaceChildren(...state.bots.map(bot => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = bot.space ? bot.name + ' · ' + bot.space : bot.name
+      button.addEventListener('click', () => void togglePin(bot.id))
+      return button
+    }))
+    list.dataset.ids = ids
+  }
+  state.bots.forEach((bot, i) => {
+    const rank = pins().indexOf(bot.id)
+    const button = list.children[i] as HTMLButtonElement
+    button.setAttribute('aria-pressed', String(rank >= 0))
+    button.dataset.action = rank < 0 ? 'Pin' : 'Pinned ' + (rank + 1)
+  })
   if (select.dataset.ids !== ids) {
     select.replaceChildren(...state.bots.map(b => new Option(b.space ? `${b.name} (${b.space})` : b.name, b.id)))
     select.dataset.ids = ids
@@ -636,7 +683,13 @@ function bindPhoneUi() {
   token.value = state.settings.token
   form.addEventListener('submit', async e => {
     e.preventDefault()
-    state.settings = { url: normalizeUrl(url.value), token: token.value.trim() }
+    const next = { url: normalizeUrl(url.value), token: token.value.trim() }
+    if (!!next.url !== !!next.token) return setStatus('Enter both the relay URL and token.', 'error')
+    if (next.url !== state.settings.url || next.token !== state.settings.token) {
+      state.favorites = []
+      await save('favorites', '[]')
+    }
+    state.settings = next
     await save('relayUrl', state.settings.url)
     await save('relayToken', state.settings.token)
     url.value = state.settings.url
@@ -701,7 +754,11 @@ async function main() {
   bridge = await connectBridge()
   state.settings.url = (await load('relayUrl')) || state.settings.url
   state.settings.token = (await load('relayToken')) || state.settings.token
-  state.confirmVoice = (await load('confirmVoice')) !== '0'
+  state.confirmVoice = (await load('confirmVoice')) === '1'
+  try {
+    const ids: unknown = JSON.parse(await load('favorites') || '[]')
+    if (Array.isArray(ids)) state.favorites = [...new Set(ids.filter(id => typeof id === 'string'))]
+  } catch { /* Ignore malformed preferences. */ }
   backend = new RelayBackend(state.settings)
   bindPhoneUi()
   if (bridge) {

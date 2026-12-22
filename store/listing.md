@@ -22,7 +22,7 @@ Talk to the bots on your own Rakazo server from your glasses: send them tasks by
 
 Errand normally talks to a relay the user installs next to their own Rakazo server. To review it without one, tap on the first screen ("Tap to try a demo with sample bots"), or start the demo on the phone page. It needs no network.
 
-In the demo: swipe to a bot and tap to open it. Tap again to talk; the microphone turns on and the screen shows "Listening". Tap again to finish. The demo can't hear you, so it uses a sample sentence, shows it, and asks to confirm: tap to send. The reply streams in. "Homelab Ops" asks for approval before acting: tap, then tap twice more to answer "Yes, go ahead." "Researcher" writes a long reply: swipe to page through it. Double-tap goes back; on Home it opens the system exit dialog. Holding to talk also works.
+In the demo: swipe to a bot and tap to open it. Tap again to talk; the microphone turns on and the screen shows "Listening". Tap again to finish. The demo ignores the recording and sends a sample sentence automatically. To review it first, enable voice review on the phone. The reply streams in. "Homelab Ops" asks for approval before acting: tap to speak, then tap once more to answer "Yes, go ahead." "Researcher" writes a long reply: swipe to page through it. Double-tap goes back; on Home it opens the system exit dialog. Holding to talk also works. Open a bot and select Pin in the system menu to move it to the top of Home.
 
 The microphone is used only while the screen says "Listening", from a tap (or press) to the end of speech, at most 60 seconds.
 

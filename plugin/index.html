@@ -92,6 +92,8 @@
       }
       #compose { background: var(--card); border-radius: 12px; padding: 14px; margin: 0 0 20px; }
       #compose h2 { font-size: 16px; margin: 0 0 10px; }
+      select { appearance: none; -webkit-appearance: none; color-scheme: dark; padding-right: 32px; }
+      #bot { background: linear-gradient(45deg,transparent 50%,#bbb 50%) right 19px center / 6px 6px no-repeat, linear-gradient(135deg,#bbb 50%,transparent 50%) right 13px center / 6px 6px no-repeat, #181818; padding-right: 34px; }
       select, textarea {
         width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px;
         border: 1px solid var(--line); background: #181818; color: inherit; font: inherit; margin-bottom: 10px;
@@ -101,6 +103,20 @@
       .check { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); margin: 0 14px 14px; }
       .check input { width: auto; margin: 0; }
       .version { font-size: 12px; color: var(--faint); margin: 16px 0 0; text-align: center; }
+      .setup:not(.demo) :is(#bar,#mirror,.hint,#voice), .demo #steps { display:none }
+      #steps details { margin:12px 0; border:1px solid var(--line) }
+      #steps ol { padding:0 16px 0 32px }
+      #steps summary::after, #pins summary::after { content:"+" }
+      #steps details[open] summary::after, #pins[open] summary::after { content:"−" }
+      #pins, #voice { margin-bottom:14px; background:var(--card); border-radius:12px }
+      #pins p { font-size:14px; margin:0 14px 10px; color:var(--muted) }
+      #favorites button { display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:left; width:100%; min-height:48px; padding:10px 14px; border:0; border-top:1px solid var(--line); color:inherit; background:none; font:inherit; overflow-wrap:anywhere }
+      #favorites button::after { content:attr(data-action); flex:none; font-size:14px; color:var(--muted) }
+      #favorites button[aria-pressed=true]::after { color:var(--green) }
+      #voice { margin:0 0 14px; padding:14px }
+      #voice input { accent-color:var(--green); width:18px; height:18px }
+      #relay { margin-bottom:14px }
+      .status.error span:last-child {white-space:normal}
     </style>
   </head>
   <body>
@@ -111,7 +127,9 @@
       </header>
 
       <section id="steps" class="setup-only">
-        <h2>Set up</h2>
+        <h2>Talk to your Rakazo bots</h2>
+        <p>Connect Tailscale on your phone. If you already have a relay URL and token, enter them below.</p>
+        <details><summary>Set up a relay on your server</summary>
         <ol>
           <li>Have these ready
             <p>A Rakazo server you run yourself in Docker, and Tailscale on both that machine and this phone.</p>
@@ -120,20 +138,20 @@
             <p>In Rakazo, open Settings, then API keys, and create a key called Errand. The installer asks for it.</p>
           </li>
           <li>Install the relay
-            <p>On the machine running Rakazo, run this. It starts a small relay next to Rakazo, then prints a URL and a token. Add <code>--with-speech</code> at the end to set up voice too.</p>
+            <p>On the machine running Rakazo, run this. It starts a small relay next to Rakazo, then prints a URL and a token. For voice without an existing speech server, run <code>sudo sh /opt/errand/relay/deploy/install.sh --with-speech</code> afterwards.</p>
             <div class="command"><code id="command"></code></div>
             <button id="copy" class="second" type="button">Copy command</button>
             <p>It's also at github.com/astorrer/errand, if that's easier to open on your computer.</p>
           </li>
-          <li>Enter the URL and token below</li>
-        </ol>
+          <li>Use the printed relay token below. Keep the Rakazo API key on the server.</li>
+        </ol></details>
         <div class="not-demo">
-          <p>No Rakazo at hand? See what the app does first.</p>
+          <p>Explore with sample bots and scripted replies.</p>
           <button id="demo-start" class="second" type="button">Try a demo with sample bots</button>
         </div>
       </section>
 
-      <div id="demo-bar"><span>These are sample bots, not yours.</span><button id="demo-exit" class="second" type="button">Exit demo</button></div>
+      <div id="demo-bar"><span>Demo · Sample messages only</span><button id="demo-exit" class="second" type="button">Exit demo</button></div>
 
       <div id="bar" class="bar">
         <button id="back" class="link" type="button" hidden>&lsaquo; Back</button>
@@ -145,7 +163,14 @@
         </span>
       </div>
       <div id="mirror" aria-label="What your glasses show. Tap a row to open it."></div>
-      <p class="hint">Tap a row here or on the glasses to open it. With a bot open, tap the glasses and talk, or hold while you talk. Swipe to page, double-tap to go back, and use the system menu for Home, Tasks and Refresh.</p>
+      <p class="hint">Swipe to a bot and tap to open it. Tap again to speak. Pause or tap to finish. Double-tap to cancel or go back.</p>
+
+      <details id="pins" hidden>
+        <summary>Favorites</summary>
+        <p>Pin bots to the top of Home in the order you want them. On your glasses, open a bot and choose Pin from the menu.</p>
+        <div id="favorites"></div>
+      </details>
+      <label id="voice" class="check"><input id="confirm" type="checkbox" /> Review voice messages before sending</label>
 
       <form id="compose" autocomplete="off" hidden>
         <h2>Type instead</h2>
@@ -157,14 +182,14 @@
       <details id="relay">
         <summary><span>Relay</span><span id="relay-host" class="host"></span></summary>
         <form id="settings" autocomplete="off">
-          <p class="setup-only">To see the URL and token again, run <code>sudo sh /opt/errand/relay/deploy/install.sh --show</code> on the machine running Rakazo.</p>
+          <p class="hint">Use the relay token here. Keep your Rakazo API key on the server. To see the URL and token again, run <code>sudo sh /opt/errand/relay/deploy/install.sh --show</code> on the machine running Rakazo.</p>
           <label for="url">Relay URL</label>
           <input id="url" name="url" type="text" autocapitalize="none" spellcheck="false" placeholder="https://rakazo.tail1234.ts.net/errand" inputmode="url" />
           <label for="token">Relay token</label>
           <input id="token" name="token" type="password" placeholder="Printed by the relay installer" />
           <button class="save" type="submit">Save</button>
         </form>
-        <label class="check"><input id="confirm" type="checkbox" checked /> Show what I said before sending it</label>
+
       </details>
 
       <p id="version" class="version"></p>

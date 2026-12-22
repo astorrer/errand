@@ -2,52 +2,24 @@
 
 [![CI](https://github.com/astorrer/errand/actions/workflows/ci.yml/badge.svg)](https://github.com/astorrer/errand/actions/workflows/ci.yml)
 
-Send your [Rakazo](https://rakazo.com) bots off to do things from your [Even Realities G2](https://www.evenrealities.com/) glasses, and hear back there. It works with a Rakazo server you run yourself, over your Tailscale network.
+Talk to your [Rakazo](https://rakazo.com) bots from [Even Realities G2](https://www.evenrealities.com/) glasses. Ask a question, read the reply as it arrives and answer follow-up questions without taking out your phone.
+
+**Already have Errand?** Open it in the Even app. If your bots are visible, [try your first message](#your-first-message). If someone gave you a relay URL and token, [connect your phone](#connect-your-phone).
+
+**New to Errand?** This is a private preview. [Install the app](#install-the-app) and choose **Try a demo with sample bots** to explore without a server. The demo uses scripted messages and ignores what you say.
 
 | Home | Talking | Reply | Approval |
 |---|---|---|---|
 | ![Home](docs/home.png) | ![Listening](docs/listening.png) | ![Reply](docs/reply.png) | ![Approval](docs/approval.png) |
 
-- **Home:** your bots, each with what it's doing now: working, done, or waiting on you
-- **Talk to a bot:** tap and say what you need, then tap again (or just stop talking). You see what it heard before it's sent
-- **Replies stream in** as the bot writes them. Long ones page: swipe to read on
-- **Approvals:** when a bot asks before acting ("Restart nginx on web-1?"), the question shows up on the glasses. Tap and answer
-- **Tasks:** everything you've sent, newest first, with its status
-- **Type instead:** the phone page has a box for when talking isn't an option
+## Install the app
 
-**On the glasses:** on lists, **swipe** moves the highlight, **tap** opens, and **double-tap** goes back. With a bot open, **tap** to talk (or **hold** while you talk), **swipe** to page, and **double-tap** to go back or cancel. The system menu has **Home**, **Tasks** and **Refresh**.
+If your account already has a private build, open **Me → Apps → Private builds → Errand** in the Even app and install or update it. Reopen the Even app if the build is missing.
 
-## What you need
+<details>
+<summary>Build your own copy if you don't have access to a private build</summary>
 
-- A [self-hosted Rakazo](https://github.com/elie222/rakazo) server, running in Docker
-- [Tailscale](https://tailscale.com/download) on that machine and on your phone, with [HTTPS turned on](https://tailscale.com/kb/1153/enabling-https) for your tailnet
-- Even Realities G2 glasses and the Even app
-
-No Rakazo yet? Choose **Try a demo with sample bots** when you first open the app.
-
-## Setup
-
-### 1. Make a Rakazo API key
-
-In Rakazo, open **Settings → API keys → Create key** and call it Errand. The key acts as you: the app can use the bots you can use.
-
-### 2. Install the relay
-
-The relay is a small service that runs next to Rakazo and passes messages between the app and your bots. On the machine running Rakazo, run:
-
-```sh
-sudo sh -c "mkdir -p /opt/errand && curl -fsSL https://github.com/astorrer/errand/archive/refs/heads/main.tar.gz | tar -xz --strip-components=1 -C /opt/errand && sh /opt/errand/relay/deploy/install.sh"
-```
-
-It asks for the API key, then prints a **relay URL** and a **token**. If there's a [Speaches](https://speaches.ai) speech server on Rakazo's Docker network already, the relay uses it for voice. If not, add `--with-speech` after `install.sh` to set one up, or the app works by typing only. To see the URL and token again:
-
-```sh
-sudo sh /opt/errand/relay/deploy/install.sh --show
-```
-
-### 3. Install the app
-
-The app isn't in the Even Hub store yet. For now, you build it and install it as a private build, which only your account can see. You need [Node](https://nodejs.org/) 23.6 or later on your computer.
+You'll need [Node.js](https://nodejs.org/) 23.6 or later on a computer. Replace `com.yourname.errand` with your own unique package ID.
 
 1. Sign in at [hub.evenrealities.com](https://hub.evenrealities.com/login) once. This turns on developer mode for your account.
 2. Build and upload the app, with a package id of your own:
@@ -63,9 +35,63 @@ The app isn't in the Even Hub store yet. For now, you build it and install it as
 
 3. Force-quit and reopen the Even app, then install from *Me → Apps → Private builds*.
 
-### 4. Connect them
+</details>
 
-Open Errand on your phone, enter the relay URL and token, and tap **Save**.
+## Connect your phone
+
+1. Connect Tailscale on your phone. Open Errand in the Even app.
+2. Enter the full **relay URL**, including `/errand`, and the **relay token** printed by the installer. Your Rakazo API key stays on the server.
+3. Tap **Save**. When you see **Connected** and your bots, you're ready. If you need to install a relay, follow [server setup](#server-setup) below.
+
+## Your first message
+
+Swipe to a bot and tap to open it. Tap again and say “Count to five.” Pause or tap to finish. **Errand sends the transcript automatically**, including when you answer a bot's question. Double-tap while listening to cancel. For a chance to check your words first, turn on **Review voice messages before sending** on your phone.
+
+| To do this | On the glasses |
+|---|---|
+| Keep a bot at the top of Home | Open the bot and choose **Pin** from the system menu. Choose **Unpin** to remove the bookmark. |
+| Read a long reply | Swipe through its pages. |
+| Answer a question | Tap and speak, or hold while speaking and release to finish. |
+| Find an earlier request | Open **Tasks** from Home or the system menu. |
+| Go back | Double-tap. On Home, this opens the exit dialog. |
+
+On your phone, open **Favorites** to pin several bots. They stay above Tasks in the order you pin them. An asterisk marks each favorite. Unpin and pin again to move one to the end of your favorites. For quiet places, choose a bot under **Type instead** and tap **Send**.
+
+## Server setup
+
+Do this once on the machine running Rakazo. You can skip it if your relay already works.
+
+### What you need
+
+- A [self-hosted Rakazo](https://github.com/elie222/rakazo) server, running in Docker
+- [Tailscale](https://tailscale.com/download) on that machine and on your phone, with [HTTPS turned on](https://tailscale.com/kb/1153/enabling-https) for your tailnet
+- Even Realities G2 glasses and the Even app
+
+No Rakazo yet? Choose **Try a demo with sample bots** when you first open the app.
+
+## Setup
+
+### 1. Make a Rakazo API key
+
+In Rakazo, open **Settings → API keys → Create key** and call it Errand. Keep this key private. It acts as you and the app can use the bots you can use.
+
+### 2. Install the relay
+
+The relay is a small service that runs next to Rakazo and passes messages between the app and your bots. On the machine running Rakazo, run:
+
+```sh
+sudo sh -c "mkdir -p /opt/errand && curl -fsSL https://github.com/astorrer/errand/archive/refs/heads/main.tar.gz | tar -xz --strip-components=1 -C /opt/errand && sh /opt/errand/relay/deploy/install.sh"
+```
+
+It asks for the API key, then prints a **relay URL** and a **token**. If there's a [Speaches](https://speaches.ai) speech server on Rakazo's Docker network already, the relay uses it for voice. If not, add `--with-speech` after `install.sh` to set one up, or the app works by typing only. To see the URL and token again:
+
+```sh
+sudo sh /opt/errand/relay/deploy/install.sh --show
+```
+
+For voice, the installer uses an existing Speaches server if it finds one. To add speech later, run `sudo sh /opt/errand/relay/deploy/install.sh --with-speech`. You can type messages without a speech server.
+
+Return to [Connect your phone](#connect-your-phone) with the URL and token.
 
 ## Troubleshooting
 

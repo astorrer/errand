@@ -21,7 +21,7 @@ The app doesn't use the phone's microphone, camera, photos or location.
 
 ## What is stored
 
-**On your phone**, in the Even Realities app's storage: the relay's address and access token you entered, and whether you want to check what you said before it's sent. To delete them, clear both relay fields and tap **Save**, or uninstall the app.
+**On your phone**, in the Even Realities app's storage: the relay address and token, the IDs of your pinned bots in order, and your voice review preference. Clear both relay fields and tap **Save** to remove the connection and favorites. Uninstall the app to remove all preferences.
 
 **On the machine running your relay:**
 
@@ -33,7 +33,7 @@ The [uninstall steps](README.md#uninstall) remove the relay's settings and saved
 
 ## Demo
 
-The demo uses made-up bots that run on your phone. It contacts nothing and saves nothing. It turns on the microphone like the real app, but ignores the audio and uses a sample sentence instead.
+The demo uses made-up bots that run on your phone. It contacts no server. Demo favorites disappear when you exit. The voice review setting applies across modes. It turns on the microphone like the real app, but ignores the audio and uses a sample sentence instead.
 
 ## Changes and contact
 
