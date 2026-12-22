@@ -317,9 +317,21 @@ export function renderScreen(st: ScreenState): Screen {
   }
 }
 
+// Bots you've sent something to come first, most recent first; the rest
+// keep Rakazo's order. The order only changes when you use another bot, so
+// the list (and its highlight) stays put while tasks update.
+export function botsByUse(st: ScreenState): Bot[] {
+  const rank = (b: Bot) => {
+    const i = st.tasks.findIndex(t => t.botId === b.id)
+    return i < 0 ? Infinity : i
+  }
+  const used = st.bots.filter(b => rank(b) < Infinity).sort((a, b) => rank(a) - rank(b))
+  return [...used, ...st.bots.filter(b => rank(b) === Infinity)]
+}
+
 function home(st: ScreenState, page: number): Screen {
   type Item = { kind: 'tasks' } | { kind: 'bot'; bot: Bot }
-  const items: Item[] = [...(st.tasks.length ? [{ kind: 'tasks' } as const] : []), ...st.bots.map(bot => ({ kind: 'bot', bot }) as const)]
+  const items: Item[] = [...(st.tasks.length ? [{ kind: 'tasks' } as const] : []), ...botsByUse(st).map(bot => ({ kind: 'bot', bot }) as const)]
   if (!items.length) {
     return textScreen(st, undefined, 'Errand', '', ['No bots yet.', '', ...full('Make a bot in Rakazo, and it shows up here. Your Rakazo API key only sees the bots you can use.')], 'dim')
   }

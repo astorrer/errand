@@ -80,15 +80,16 @@ test('home lists Tasks, then each bot with its latest task', () => {
   const home = screen(HOME)
   assert.equal(home.back, undefined)
   assert.equal(home.headerRight, '1 needs you  14:30')
-  assert.deepEqual(home.list!.rows.map(r => r.label), ['Tasks', 'Glasses', 'Researcher', 'Homelab Ops', 'Writer'])
+  // Most recently used bots first.
+  assert.deepEqual(home.list!.rows.map(r => r.label), ['Tasks', 'Homelab Ops', 'Researcher', 'Glasses', 'Writer'])
   assert.deepEqual(home.list!.rows[0].cell, { text: '1 needs you, 1 working', tone: 'bright' })
-  assert.match(home.list!.rows[1].cell.text, /^1m ago  Light rain after 3pm, 9C\. Take a jacket - it's cold\.$/)
+  assert.match(home.list!.rows[1].cell.text, /^needs you: Restart nginx/)
+  assert.equal(home.list!.rows[1].cell.tone, 'bright')
   assert.match(home.list!.rows[2].cell.text, /^working 3:00  Sentence 1/)
-  assert.match(home.list!.rows[3].cell.text, /^needs you: Restart nginx/)
-  assert.equal(home.list!.rows[3].cell.tone, 'bright')
+  assert.match(home.list!.rows[3].cell.text, /^1m ago  Light rain after 3pm, 9C\. Take a jacket - it's cold\.$/)
   assert.match(home.list!.rows[4].cell.text, /^failed 1m ago$/)
   // Opening a bot opens its latest task.
-  assert.deepEqual(home.list!.rows[3].go, { kind: 'chat', botId: 'bot_ops', taskId: TASKS[0].id, page: 0 })
+  assert.deepEqual(home.list!.rows[1].go, { kind: 'chat', botId: 'bot_ops', taskId: TASKS[0].id, page: 0 })
 })
 
 test('a bot with no tasks shows its Space, and its chat says how to start', () => {
